@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Tracker</title>
-<meta name="claude:search" content="A personal daily routine tracker for gym, diet, study, walking, water and sleep. Tick off each scheduled item, step counters up, and log weight and notes. A 12-week heatmap, weekly totals and a weight line show progress, and a warning appears when a gym or diet day would be missed twice in a row. Similar to a habit tracker or training logbook.">
+<meta name="claude:search" content="A personal daily routine tracker for gym, diet, study, walking, water and sleep. Tick off each scheduled item, step counters up, and log weight and notes. A 12-week heatmap, weekly totals, patterns and a weight line show progress; a study log, an editable plan and evening-gym or sick-day switches are included, and a warning appears when a gym or diet day would be missed twice in a row. Similar to a habit tracker or training logbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -117,6 +117,31 @@ aside .card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-
 .fig text{font-size:13px;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:4px}
 .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:14px;color:var(--mute)}
 .foot button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.opts{padding:12px}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px}
+.sr>span{font-weight:700}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:700;color:var(--mute);font-size:15px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.offnote{margin:8px 4px 0;font-size:14px;color:var(--mute)}
+.cell.off{background:repeating-linear-gradient(45deg,var(--soft) 0 3px,color-mix(in srgb,var(--mute) 40%,transparent) 3px 5px)}
+.dp.off em{width:0!important}
+.dp.off b{opacity:.6}
+.full{grid-column:1/-1}
+#sumText{margin-top:10px;height:200px;font-size:14px}
+.ins{margin:0;padding-left:18px;display:grid;gap:8px;font-size:15px}
+.ins b{color:var(--acct)}
+.ov{position:fixed;inset:0;background:rgba(10,12,30,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg{background:var(--card);color:var(--ink);border-radius:18px;width:min(760px,100%);max-height:calc(100% - 16px);overflow:auto;padding:20px 20px 0}
+.dlg h3{font-size:24px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
+.dlg h4{font-size:15px;margin:18px 0 8px;color:var(--mute)}
+.er{display:grid;grid-template-columns:5.5em minmax(0,1fr) minmax(0,1.6fr);gap:6px;margin-bottom:6px}
+.dlg input{width:100%;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);min-height:42px}
+.tg2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tg2 label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.dlg .foot{margin-top:18px;position:sticky;bottom:0;background:var(--card);padding:12px 0 16px;border-top:1px solid var(--line)}
+.foot button.pri{background:var(--ind);color:#fff;border-color:var(--ind)}
+@media(max-width:600px){.er{grid-template-columns:5em minmax(0,1fr)}.er .ed{grid-column:1/-1}.tg2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:3em 28px minmax(0,1fr);gap:12px;padding:10px}.row::before{left:calc(10px + 3em + 12px + 13px)}.dot{width:28px;height:28px}.row .opt{grid-column:3;justify-self:start}.t{font-size:15px}.extra{grid-template-columns:minmax(0,1fr)}.weekbar{grid-template-columns:minmax(0,1fr)}.arr{display:none}.days{gap:4px}.dp b{font-size:16px}.gl{height:36px}.cells{gap:4px}}
 @media(prefers-reduced-motion:reduce){.rf,.dot{transition:none}}
@@ -147,8 +172,9 @@ aside .card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-
     <div id="alerts"></div>
     <div id="list"></div>
     <div class="grp">
-      <div class="gh"><h2>Check-in</h2></div>
+      <div class="gh"><h2>Journal</h2></div>
       <div class="extra">
+        <div class="full"><label class="f" for="studyNote">What did you study today?</label><textarea id="studyNote" placeholder="e.g. System design: rate limiter. LeetCode: 2 sliding window mediums."></textarea></div>
         <div><label class="f" for="weight">Weight (kg)</label><input id="weight" type="number" inputmode="decimal" step="0.1" min="30" max="250" placeholder="Weekly"></div>
         <div><label class="f" for="notes">Notes</label><textarea id="notes" placeholder="How did today go? What got in the way?"></textarea></div>
       </div>
@@ -164,17 +190,24 @@ aside .card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-
     </div>
     <div class="card">
       <h3 id="weekTitle">This week</h3>
-      <p class="m">Targets: gym 5 days, study 13 hours</p>
+      <p class="m" id="weekSub">Targets: gym 5 days, study 13 hours</p>
       <div class="stats" id="stats"></div>
+      <div class="foot" style="margin-top:12px"><span id="sumMsg"></span><button id="copySum">Copy weekly summary</button></div>
+      <textarea id="sumText" readonly hidden aria-label="Weekly summary"></textarea>
     </div>
     <div class="card">
       <h3>Weight</h3>
       <p class="m" id="wSub">Log it once a week, same morning</p>
       <div class="fig" id="wFig"><svg id="wSvg" aria-label="Weight over time"></svg></div>
     </div>
+    <div class="card">
+      <h3>Patterns</h3>
+      <p class="m">From your last 8 weeks of logs</p>
+      <ul class="ins" id="ins"></ul>
+    </div>
     <div class="foot">
       <span id="sync">Saved on this device</span>
-      <span><button id="syncBtn">Sync devices</button> <button id="copy">Copy data</button></span>
+      <span><button id="syncBtn">Sync devices</button> <button id="editPlan">Edit plan</button> <button id="copy">Copy data</button></span>
     </div>
     <div class="card" id="syncPanel" hidden style="margin-top:16px">
       <h3>Sync across devices</h3>
@@ -192,6 +225,15 @@ aside .card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-
     </div>
   </aside>
 </main>
+
+<div class="ov" id="editor" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <h3 id="edTitle">Edit plan</h3>
+    <p class="m">Change times, names and details. Clear a box to go back to the default.</p>
+    <div id="edBody"></div>
+    <div class="foot"><button id="edReset">Reset to defaults</button><span><button id="edCancel">Cancel</button> <button id="edSave" class="pri">Save plan</button></span></div>
+  </div>
+</div>
 
 <script>
 {
@@ -213,7 +255,7 @@ let sel = today();
 let db = null;
 const pending = {}, timers = {}, chains = {}, ver = {};
 
-const blank = () => ({ done: {}, water: 0, study: 0, apps: 0, weight: null, notes: '' });
+const blank = () => ({ done: {}, water: 0, study: 0, apps: 0, weight: null, notes: '', studyNote: '' });
 function clean(o) {
   const r = blank();
   if (!o || typeof o !== 'object') return r;
@@ -222,54 +264,86 @@ function clean(o) {
   const w = Number(o.weight);
   if (o.weight != null && o.weight !== '' && isFinite(w) && w > 0) r.weight = Math.round(w * 10) / 10;
   if (typeof o.notes === 'string') r.notes = o.notes.slice(0, 4000);
+  if (typeof o.studyNote === 'string') r.studyNote = o.studyNote.slice(0, 4000);
+  if (o.gymSlot === 'eve') r.gymSlot = 'eve';
+  if (o.off === 'sick' || o.off === 'travel') r.off = o.off;
   const u = Number(o.u); if (isFinite(u) && u > 0) r.u = u;
   return r;
 }
 try { const raw = JSON.parse(localStorage.getItem(LS) || '{}'); for (const k in raw) if (isKey(k)) days[k] = clean(raw[k]); } catch (e) {}
 const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(days)); } catch (e) {} };
 
-function plan(k) {
-  const dow = parse(k).getDay();
+const LSS = 'dailyTracker.settings.v1';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function cleanSettings(o) {
+  const r = { items: {}, targets: {}, u: 0 };
+  if (!o || typeof o !== 'object') return r;
+  if (o.items && typeof o.items === 'object') for (const id in o.items) {
+    const v = o.items[id]; if (!/^[a-z]+$/.test(id) || !v || typeof v !== 'object') continue;
+    const x = {}; for (const f of ['t', 'l', 'd']) if (typeof v[f] === 'string' && v[f].trim()) x[f] = v[f].trim().slice(0, f === 'd' ? 160 : 40);
+    if (Object.keys(x).length) r.items[id] = x;
+  }
+  if (o.targets && typeof o.targets === 'object') for (const t of ['water', 'studyWd', 'studySun']) {
+    const v = Number(o.targets[t]); if (o.targets[t] != null && isFinite(v) && v >= 0.5 && v <= 4) r.targets[t] = Math.round(v * 2) / 2;
+  }
+  const u = Number(o.u); if (isFinite(u) && u > 0) r.u = u;
+  return r;
+}
+let settings = cleanSettings(null);
+try { settings = cleanSettings(JSON.parse(localStorage.getItem(LSS) || 'null')); } catch (e) {}
+const saveSettingsLocal = () => { try { localStorage.setItem(LSS, JSON.stringify(settings)); } catch (e) {} };
+
+function plan(k, rec, raw) {
+  const dow = parse(k).getDay(), r = rec || days[k] || {}, T = raw ? {} : settings.targets;
+  const I = o => { const x = !raw && settings.items[o.id || o.k]; return x ? Object.assign({}, o, x) : o; };
   const food = { name: 'Food', items: [
-    { k: 'breakfast', t: '10:00', l: 'Breakfast', d: 'Chia seeds, 4 almonds, fruit, black coffee' },
-    { k: 'lunch', t: '1:00', l: 'Lunch', d: 'Curd, salad, 3 jowar roti, sabji, dal' },
-    { k: 'snack', t: '4:00', l: 'Snack', d: '1 scoop whey in water, roasted chana, black coffee' },
-    dow === 0 ? { k: 'dinner', t: 'Eve', l: 'Dinner out', d: 'Weekly treat meal. One meal, no guilt' }
-              : { k: 'dinner', t: '6:30', l: 'Paneer bowl', d: '175 g paneer, homemade, light ghee' }
+    I({ k: 'breakfast', t: '10:00', l: 'Breakfast', d: 'Chia seeds, 4 almonds, fruit, black coffee' }),
+    I({ k: 'lunch', t: '1:00', l: 'Lunch', d: 'Curd, salad, 3 jowar roti, sabji, dal' }),
+    I({ k: 'snack', t: '4:00', l: 'Snack', d: '1 scoop whey in water, roasted chana, black coffee' }),
+    dow === 0 ? I({ k: 'dinner', id: 'dinnerout', t: 'Eve', l: 'Dinner out', d: 'Weekly treat meal. One meal, no guilt' })
+              : I({ k: 'dinner', t: '6:30', l: 'Paneer bowl', d: '175 g paneer, homemade, light ghee' })
   ] };
   const night = { name: 'Night', items: [
-    { k: 'nocaf', t: '4pm+', l: 'No caffeine after 4 pm', d: 'Protects your 11:30 bedtime' },
-    { k: 'book', t: '11:00', l: 'Read a book', d: '30 minutes, phone away' },
-    { k: 'sleep', t: '11:30', l: 'Lights out', d: '8 hours, up at 7:30' }
+    I({ k: 'nocaf', t: '4pm+', l: 'No caffeine after 4 pm', d: 'Protects your 11:30 bedtime' }),
+    I({ k: 'book', t: '11:00', l: 'Read a book', d: '30 minutes, phone away' }),
+    I({ k: 'sleep', t: '11:30', l: 'Lights out', d: '8 hours, up at 7:30' })
   ] };
-  const water = { k: 'water', l: 'Water', d: 'Target 3 to 4 litres', unit: 'L', step: 0.5, target: 3 };
+  const wt = T.water != null ? T.water : 3;
+  const water = { k: 'water', l: 'Water', d: 'Target ' + num(wt) + ' litres', unit: 'L', step: 0.5, target: wt };
   if (dow === 6) return { type: 'Saturday: home day', groups: [
     { name: 'Day', items: [
-      { k: 'gym', t: '8:00', l: 'Light gym or mobility', d: 'Bonus session, keep it easy', opt: true },
-      { k: 'home', t: 'Day', l: 'Home work and errands', d: 'Get the week\'s chores done' } ] },
+      I({ k: 'gym', id: 'gymsat', t: '8:00', l: 'Light gym or mobility', d: 'Bonus session, keep it easy', opt: true }),
+      I({ k: 'home', t: 'Day', l: 'Home work and errands', d: 'Get the week\'s chores done' }) ] },
     food,
-    { name: 'Evening', items: [ { k: 'walk', t: '9:00', l: 'Walk', d: '45 to 90 minutes' } ] },
+    { name: 'Evening', items: [ I({ k: 'walk', id: 'walkwe', t: '9:00', l: 'Walk', d: '45 to 90 minutes' }) ] },
     night ], counters: [water, { k: 'study', l: 'Study', d: 'Optional on Saturday', unit: 'h', step: 0.5, target: 0 }] };
-  if (dow === 0) return { type: 'Sunday: rest and learn', groups: [
-    { name: 'Morning', items: [ { k: 'learn', t: '10:00', l: 'Learning block', d: '10 am to 1 pm: system design, projects or mocks' } ] },
-    food,
-    { name: 'Evening', items: [
-      { k: 'review', t: '8:00', l: 'Weekly review', d: 'Weight, gym days, study hours, walks' },
-      { k: 'walk', t: '9:00', l: 'Walk', d: '45 to 90 minutes' } ] },
-    night ], counters: [water, { k: 'study', l: 'Study', d: 'Target 3 hours', unit: 'h', step: 0.5, target: 3 }] };
-  return { type: 'Weekday: gym day', groups: [
-    { name: 'Morning', items: [ { k: 'gym', t: '7:30', l: 'Gym', d: 'Moderate session, strength first' } ] },
-    food,
-    { name: 'Evening', items: [
-      { k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Second hour of deep study' },
-      { k: 'walk', t: '9:00', l: 'Walk', d: '9 to 10:30 pm, 45 to 90 minutes' } ] },
-    night ], counters: [
-      water,
-      { k: 'study', l: 'Deep study', d: 'Target 2 hours, 7 to 9 pm', unit: 'h', step: 0.5, target: 2 } ] };
+  if (dow === 0) {
+    const st = T.studySun != null ? T.studySun : 3;
+    return { type: 'Sunday: rest and learn', groups: [
+      { name: 'Morning', items: [ I({ k: 'learn', t: '10:00', l: 'Learning block', d: '10 am to 1 pm: system design, projects or mocks' }) ] },
+      food,
+      { name: 'Evening', items: [
+        I({ k: 'review', t: '8:00', l: 'Weekly review', d: 'Copy the weekly summary, look at what slipped' }),
+        I({ k: 'walk', id: 'walkwe', t: '9:00', l: 'Walk', d: '45 to 90 minutes' }) ] },
+      night ], counters: [water, { k: 'study', l: 'Study', d: 'Target ' + num(st) + ' hours', unit: 'h', step: 0.5, target: st }] };
+  }
+  const sw = T.studyWd != null ? T.studyWd : 2, eve = r.gymSlot === 'eve';
+  const evening = eve
+    ? [ I({ k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Second hour of deep study' }),
+        I({ k: 'gym', id: 'gymeve', t: '9:00', l: 'Gym (evening)', d: 'Moved from morning, takes the walk slot' }),
+        I({ k: 'walk', id: 'walkopt', t: '9:00', l: 'Walk', d: 'Optional today, gym covers it', opt: true }) ]
+    : [ I({ k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Second hour of deep study' }),
+        I({ k: 'walk', t: '9:00', l: 'Walk', d: '9 to 10:30 pm, 45 to 90 minutes' }) ];
+  const groups = [];
+  if (!eve) groups.push({ name: 'Morning', items: [ I({ k: 'gym', t: '7:30', l: 'Gym', d: 'Moderate session, strength first' }) ] });
+  groups.push(food, { name: 'Evening', items: evening }, night);
+  return { type: eve ? 'Weekday: evening gym' : 'Weekday: gym day', groups, counters: [
+    water, { k: 'study', l: 'Deep study', d: 'Target ' + num(sw) + ' hours, 7 to 9 pm', unit: 'h', step: 0.5, target: sw } ] };
 }
 
 function tally(k) {
   const r = days[k]; if (!r) return null;
+  if (r.off) return { ok: 0, tot: 0, pct: 0, off: r.off };
   const p = plan(k); let tot = 0, ok = 0;
   for (const g of p.groups) for (const it of g.items) if (!it.opt) { tot++; if (r.done[it.k]) ok++; }
   for (const c of p.counters) if (c.target > 0) { tot++; if (r[c.k] >= c.target) ok++; }
@@ -278,6 +352,9 @@ function tally(k) {
 const isWeekday = k => { const d = parse(k).getDay(); return d >= 1 && d <= 5; };
 const gymDone = k => !!(days[k] && days[k].done.gym);
 const dietOk = k => !!days[k] && MEALS.every(m => days[k].done[m]);
+const offDay = k => !!(days[k] && days[k].off);
+const gymOk = k => offDay(k) || gymDone(k);
+const dietRuleOk = k => offDay(k) || dietOk(k);
 const firstDay = () => Object.keys(days).sort()[0] || today();
 const fmt = k => { const d = parse(k); return WD[d.getDay()] + ', ' + d.getDate() + ' ' + MO[d.getMonth()]; };
 const short = k => { const d = parse(k); return WD[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MO[d.getMonth()].slice(0, 3); };
@@ -289,52 +366,62 @@ function totalOf(k) {
   for (const c of p.counters) if (c.target > 0) n++;
   return n;
 }
+const offName = o => o === 'sick' ? 'Sick day' : 'Travel day';
 function renderHead() {
   const t = tally(sel) || { ok: 0, tot: totalOf(sel), pct: 0 };
   const td = today(), isT = sel === td;
   $('#dayName').textContent = isT ? 'Today, ' + fmt(sel).split(', ')[1] : fmt(sel);
-  $('#dayType').textContent = plan(sel).type;
-  $('#pct').textContent = Math.round(t.pct * 100) + '%';
-  $('#pctSub').textContent = t.ok + ' of ' + t.tot + ' done';
+  $('#dayType').textContent = t.off ? offName(t.off) : plan(sel).type;
+  $('#pct').textContent = t.off ? 'Rest' : Math.round(t.pct * 100) + '%';
+  $('#pctSub').textContent = t.off ? 'Rules paused' : t.ok + ' of ' + t.tot + ' done';
   $('#ringFg').style.strokeDashoffset = (326.73 * (1 - t.pct)).toFixed(1);
-  $('#ringFg').style.opacity = t.pct ? 1 : 0;
+  $('#ringFg').style.opacity = t.pct && !t.off ? 1 : 0;
   $('#toToday').hidden = isT;
   const m = monday(sel);
   $('#next').disabled = add(m, 7) > td;
   $('#week').innerHTML = [...Array(7)].map((_, i) => {
     const k = add(m, i), x = tally(k), d = parse(k), fut = k > td;
-    return '<button class="dp' + (k === sel ? ' sel' : '') + (k === td ? ' now' : '') + '" data-d="' + k + '"' + (fut ? ' disabled' : '') +
-      ' aria-label="' + fmt(k) + (x ? ', ' + Math.round(x.pct * 100) + '% done' : '') + '"><span>' + (k === td ? 'Today' : WD[d.getDay()].slice(0, 3)) +
+    const lab = fmt(k) + (x ? (x.off ? ', ' + offName(x.off) : ', ' + Math.round(x.pct * 100) + '% done') : '');
+    return '<button class="dp' + (k === sel ? ' sel' : '') + (k === td ? ' now' : '') + (x && x.off ? ' off' : '') + '" data-d="' + k + '"' + (fut ? ' disabled' : '') +
+      ' aria-label="' + lab + '"><span>' + (k === td ? 'Today' : WD[d.getDay()].slice(0, 3)) +
       '</span><b>' + d.getDate() + '</b><i><em style="width:' + (x ? Math.round(x.pct * 100) : 0) + '%"></em></i></button>';
   }).join('');
+  const good = x => x && !x.off && x.pct >= 0.8;
   let s = 0, k = td;
-  if (!((tally(k) || {}).pct >= 0.8)) k = add(k, -1);
-  while ((tally(k) || {}).pct >= 0.8) { s++; k = add(k, -1); }
+  if (!good(tally(k))) k = add(k, -1);
+  for (let g = 0; g < 400; g++) { const x = tally(k); if (x && x.off) { k = add(k, -1); continue; } if (!good(x)) break; s++; k = add(k, -1); }
   $('#streak').textContent = s ? 'Streak ' + s + (s === 1 ? ' day' : ' days') : 'Hit 80% to start a streak';
 }
 
 function renderAlerts() {
   const out = [], start = firstDay();
+  if (offDay(sel)) { $('#alerts').innerHTML = ''; return; }
   if (isWeekday(sel)) {
     let p = add(sel, -1); while (!isWeekday(p)) p = add(p, -1);
-    if (p >= start && !gymDone(p)) out.push(gymDone(sel)
-      ? '' : (sel < today() ? '<b>Rule broken:</b> gym missed two gym days in a row (' + short(p) + ' and this day).'
-                            : '<b>Don\'t miss twice:</b> gym was missed on ' + short(p) + '. Today\'s session is the one that counts.'));
+    if (p >= start && !gymOk(p) && !gymOk(sel)) out.push(sel < today()
+      ? '<b>Rule broken:</b> gym missed two gym days in a row (' + short(p) + ' and this day).'
+      : '<b>Don\'t miss twice:</b> gym was missed on ' + short(p) + '. Today\'s session is the one that counts. Late start? Switch gym to evening below.');
   }
   const y = add(sel, -1);
-  if (y >= start && !dietOk(y) && !dietOk(sel)) out.push(sel < today()
+  if (y >= start && !dietRuleOk(y) && !dietRuleOk(sel)) out.push(sel < today()
     ? '<b>Rule broken:</b> diet off track two days in a row.'
     : '<b>Don\'t miss twice:</b> yesterday\'s diet slipped. Stick to all four meals today.');
-  $('#alerts').innerHTML = out.filter(Boolean).map(t => '<div class="alert">' + t + '</div>').join('');
+  $('#alerts').innerHTML = out.map(t => '<div class="alert">' + t + '</div>').join('');
 }
 
 function renderList() {
   const p = plan(sel), r = days[sel] || blank();
-  let h = p.groups.map(g => {
+  const seg = (o, opts) => '<div class="seg" role="group">' + opts.map(([v, l]) =>
+    '<button data-o="' + o + '" data-val="' + v + '" class="' + ((r[o] || '') === v ? 'on' : '') + '" aria-pressed="' + ((r[o] || '') === v) + '">' + l + '</button>').join('') + '</div>';
+  let h = '<section class="grp opts">' +
+    (isWeekday(sel) && !r.off ? '<div class="sr"><span>Gym today</span>' + seg('gymSlot', [['', 'Morning'], ['eve', 'Evening']]) + '</div>' : '') +
+    '<div class="sr"><span>Day</span>' + seg('off', [['', 'Normal'], ['sick', 'Sick'], ['travel', 'Travel']]) + '</div>' +
+    (r.off ? '<p class="offnote">' + offName(r.off) + ' logged. Your streak and the "don\'t miss twice" rules skip this day. You can still tick what you managed.</p>' : '') + '</section>';
+  h += p.groups.map(g => {
     const n = g.items.filter(it => !it.opt).length, d = g.items.filter(it => !it.opt && r.done[it.k]).length;
     return '<section class="grp"><div class="gh"><h2>' + g.name + '</h2><span>' + d + ' of ' + n + '</span></div><div class="tl">' + g.items.map(it =>
       '<button class="row' + (r.done[it.k] ? ' on' : '') + '" data-k="' + it.k + '" aria-pressed="' + !!r.done[it.k] + '">' +
-      '<span class="t">' + it.t + '</span><span class="dot"></span><span class="tx"><b>' + it.l + '</b><small>' + it.d + '</small></span>' +
+      '<span class="t">' + esc(it.t) + '</span><span class="dot"></span><span class="tx"><b>' + esc(it.l) + '</b><small>' + esc(it.d) + '</small></span>' +
       (it.opt ? '<em class="opt">optional</em>' : '') + '</button>').join('') + '</div></section>';
   }).join('');
   h += '<section class="grp"><div class="gh"><h2>Counts</h2><span>Tap a bar to fill it</span></div>' + p.counters.map(c => {
@@ -353,6 +440,7 @@ function renderList() {
 function renderFields() {
   const r = days[sel] || blank();
   if (document.activeElement !== $('#notes')) $('#notes').value = r.notes;
+  if (document.activeElement !== $('#studyNote')) $('#studyNote').value = r.studyNote || '';
   if (document.activeElement !== $('#weight')) $('#weight').value = r.weight == null ? '' : r.weight;
 }
 
@@ -363,34 +451,126 @@ function renderHeat() {
     h += '<span class="wd">' + 'MTWTFSS'[row] + '</span>';
     for (let c = 0; c < 12; c++) {
       const k = add(s, c * 7 + row), x = tally(k);
-      const lv = !x ? '' : x.pct >= 1 ? ' l4' : x.pct >= 0.75 ? ' l3' : x.pct >= 0.5 ? ' l2' : x.pct > 0 ? ' l1' : '';
-      const lab = short(k) + (x ? ': ' + Math.round(x.pct * 100) + '%' : k > t ? '' : ': not logged');
+      const lv = !x ? '' : x.off ? ' off' : x.pct >= 1 ? ' l4' : x.pct >= 0.75 ? ' l3' : x.pct >= 0.5 ? ' l2' : x.pct > 0 ? ' l1' : '';
+      const lab = short(k) + (x ? (x.off ? ': ' + offName(x.off).toLowerCase() : ': ' + Math.round(x.pct * 100) + '%') : k > t ? '' : ': not logged');
       h += '<button class="cell' + lv + (k > t ? ' fut' : '') + (k === sel ? ' sel' : '') + '" data-d="' + k + '"' + (k > t ? ' disabled' : '') + ' title="' + lab + '" aria-label="' + lab + '"></button>';
     }
   }
   $('#heat').innerHTML = h;
 }
 
+function weekStats(m) {
+  const ks = [...Array(7)].map((_, i) => add(m, i)), t = today();
+  const on = ks.filter(k => !offDay(k)), past = on.filter(k => k <= t), logged = past.filter(k => days[k]);
+  const studyOf = k => { const c = plan(k).counters.find(c => c.k === 'study'); return c ? c.target : 0; };
+  return {
+    ks, act: past.length, logged: logged.length,
+    gym: ks.filter(k => isWeekday(k) && gymDone(k)).length, gymT: on.filter(isWeekday).length,
+    study: ks.reduce((a, k) => a + (days[k] ? days[k].study : 0), 0), studyT: on.reduce((a, k) => a + studyOf(k), 0),
+    diet: past.filter(dietOk).length, walks: past.filter(k => days[k] && days[k].done.walk).length,
+    water: logged.length ? logged.reduce((a, k) => a + days[k].water, 0) / logged.length : 0,
+    offs: ks.filter(offDay)
+  };
+}
 function renderWeek() {
-  const m = monday(sel), ks = [...Array(7)].map((_, i) => add(m, i)), t = today();
-  const logged = ks.filter(k => days[k]);
-  const gym = ks.filter(gymDone).length;
-  const study = ks.reduce((a, k) => a + (days[k] ? days[k].study : 0), 0);
-  const walks = ks.filter(k => days[k] && days[k].done.walk).length;
-  const water = logged.length ? logged.reduce((a, k) => a + days[k].water, 0) / logged.length : 0;
-  const elapsed = ks.filter(k => k <= t).length;
-  const diet = ks.filter(dietOk).length;
+  const m = monday(sel), t = today(), s = weekStats(m);
   const fr = (a, b) => b ? a / b : 0;
   $('#weekTitle').textContent = m === monday(t) ? 'This week' : 'Week of ' + short(m);
-  const st = [[gym + ' / 5', 'Gym days', fr(gym, 5)], [num(study) + ' / 13 h', 'Study hours', fr(study, 13)], [diet + ' / ' + elapsed, 'Diet days on track', fr(diet, elapsed)],
-    [walks + ' / ' + elapsed, 'Walks done', fr(walks, elapsed)], [num(water) + ' L', 'Water, daily average', fr(water, 3)], [logged.length + ' / ' + elapsed, 'Days logged', fr(logged.length, elapsed)]];
-  $('#stats').innerHTML = st.map(s => '<div class="st"><b>' + s[0] + '</b><span>' + s[1] + '</span><i><em style="width:' + Math.min(100, Math.round(s[2] * 100)) + '%"></em></i></div>').join('');
+  $('#weekSub').textContent = 'Targets: gym ' + s.gymT + ' days, study ' + num(s.studyT) + ' hours' + (s.offs.length ? ', ' + s.offs.length + ' rest ' + (s.offs.length === 1 ? 'day' : 'days') : '');
+  const st = [[s.gym + ' / ' + s.gymT, 'Gym days', fr(s.gym, s.gymT)], [num(s.study) + ' / ' + num(s.studyT) + ' h', 'Study hours', fr(s.study, s.studyT)],
+    [s.diet + ' / ' + s.act, 'Diet days on track', fr(s.diet, s.act)], [s.walks + ' / ' + s.act, 'Walks done', fr(s.walks, s.act)],
+    [num(s.water) + ' L', 'Water, daily average', fr(s.water, settings.targets.water || 3)], [s.logged + ' / ' + s.act, 'Days logged', fr(s.logged, s.act)]];
+  $('#stats').innerHTML = st.map(x => '<div class="st"><b>' + x[0] + '</b><span>' + x[1] + '</span><i><em style="width:' + Math.min(100, Math.round(x[2] * 100)) + '%"></em></i></div>').join('');
+}
+function weekSummary() {
+  const m = monday(sel), s = weekStats(m);
+  const L = ['Week of ' + short(m) + ' to ' + short(add(m, 6)),
+    'Gym: ' + s.gym + ' / ' + s.gymT + ' days',
+    'Deep study: ' + num(s.study) + ' / ' + num(s.studyT) + ' h',
+    'Diet on track: ' + s.diet + ' / ' + s.act + ' days',
+    'Walks: ' + s.walks + ' / ' + s.act + ' days',
+    'Water: ' + num(s.water) + ' L a day on average'];
+  const wk = s.ks.filter(k => days[k] && days[k].weight != null);
+  if (wk.length) {
+    const last = days[wk[wk.length - 1]].weight;
+    const before = Object.keys(days).sort().filter(k => k < m && days[k].weight != null).pop();
+    const diff = before ? last - days[before].weight : null;
+    L.push('Weight: ' + num(last) + ' kg' + (diff != null ? ' (' + (diff <= 0 ? num(-diff) + ' kg down' : num(diff) + ' kg up') + ' since ' + short(before) + ')' : ''));
+  }
+  if (s.offs.length) L.push('Rest days: ' + s.offs.map(k => short(k).split(' ')[0] + ' (' + days[k].off + ')').join(', '));
+  const notes = s.ks.filter(k => days[k] && days[k].studyNote && days[k].studyNote.trim());
+  if (notes.length) { L.push('', 'Study log:'); for (const k of notes) L.push('- ' + short(k).split(' ')[0] + ': ' + days[k].studyNote.trim().replace(/\s*\n+\s*/g, '; ')); }
+  return L.join('\n');
+}
+function renderInsights() {
+  const t = today(), ks = [];
+  for (let i = 0; i < 56; i++) { const k = add(t, -i); if (days[k] && !days[k].off) ks.push(k); }
+  if (ks.length < 5) { $('#ins').innerHTML = '<li>Log at least 5 days to see patterns. ' + ks.length + ' logged so far.</li>'; return; }
+  const out = [], avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const wk = ks.filter(k => isWeekday(k) && (k < t || gymDone(k)));
+  const mo = wk.filter(k => days[k].gymSlot !== 'eve'), ev = wk.filter(k => days[k].gymSlot === 'eve');
+  const rate = a => Math.round(a.filter(gymDone).length / a.length * 100);
+  if (mo.length >= 2 && ev.length >= 2) out.push('Gym happens on <b>' + rate(mo) + '%</b> of morning-gym days vs <b>' + rate(ev) + '%</b> of evening-gym days.');
+  else if (mo.length >= 3) out.push('Morning gym hit rate: <b>' + rate(mo) + '%</b> of weekdays. Use evening gym on late days to compare.');
+  const byD = {};
+  for (const k of ks) if (k < t) { const d = parse(k).getDay(); (byD[d] = byD[d] || []).push(tally(k).pct); }
+  const ent = Object.entries(byD).map(([d, a]) => [Number(d), avg(a)]).sort((a, b) => b[1] - a[1]);
+  if (ent.length >= 3) out.push('Best day: <b>' + WD[ent[0][0]] + '</b> (' + Math.round(ent[0][1] * 100) + '% on average). Hardest: <b>' + WD[ent[ent.length - 1][0]] + '</b> (' + Math.round(ent[ent.length - 1][1] * 100) + '%).');
+  const miss = {}, seen = {};
+  for (const k of ks.slice(0, 28)) if (k < t) { const p = plan(k); for (const g of p.groups) for (const it of g.items) if (!it.opt) { seen[it.l] = (seen[it.l] || 0) + 1; if (!days[k].done[it.k]) miss[it.l] = (miss[it.l] || 0) + 1; } }
+  const mm = Object.entries(miss).filter(([l]) => seen[l] >= 3).sort((a, b) => b[1] / seen[b[0]] - a[1] / seen[a[0]])[0];
+  if (mm) out.push('Most skipped: <b>' + esc(mm[0]) + '</b>, missed on ' + mm[1] + ' of ' + seen[mm[0]] + ' days.');
+  const sd = ks.filter(k => isWeekday(k) && k < t);
+  if (sd.length >= 3) out.push('Weekday deep study averages <b>' + num(avg(sd.map(k => days[k].study))) + ' h</b>.');
+  if (!out.length) out.push('Keep logging. Patterns show up after a week or two.');
+  $('#ins').innerHTML = out.map(x => '<li>' + x + '</li>').join('');
+}
+
+function openEditor() {
+  const sets = [['Weekdays', 1, {}], ['Evening gym days', 1, { gymSlot: 'eve' }], ['Saturday', 6, {}], ['Sunday', 0, {}]];
+  const seen = new Set(), td = today(); let h = '';
+  for (const [name, dow, rec] of sets) {
+    const k = add(td, (dow - parse(td).getDay() + 7) % 7), def = plan(k, rec, true), cur = plan(k, rec), rows = [];
+    def.groups.forEach((g, gi) => g.items.forEach((it, ii) => {
+      const id = it.id || it.k; if (seen.has(id)) return; seen.add(id);
+      const c = cur.groups[gi].items[ii];
+      rows.push('<div class="er" data-id="' + id + '"><input class="et" aria-label="Time" value="' + esc(c.t) + '" placeholder="' + esc(it.t) + '">' +
+        '<input class="el" aria-label="Name" value="' + esc(c.l) + '" placeholder="' + esc(it.l) + '">' +
+        '<input class="ed" aria-label="Details" value="' + esc(c.d) + '" placeholder="' + esc(it.d) + '"></div>');
+    }));
+    if (rows.length) h += '<h4>' + name + '</h4>' + rows.join('');
+  }
+  const T = settings.targets, v = (x, d) => x != null ? x : d;
+  h += '<h4>Daily targets</h4><div class="tg2">' +
+    '<label>Water (litres)<input type="number" step="0.5" min="0.5" max="4" id="tWater" value="' + v(T.water, 3) + '"></label>' +
+    '<label>Weekday study (hours)<input type="number" step="0.5" min="0.5" max="4" id="tWd" value="' + v(T.studyWd, 2) + '"></label>' +
+    '<label>Sunday study (hours)<input type="number" step="0.5" min="0.5" max="4" id="tSun" value="' + v(T.studySun, 3) + '"></label></div>';
+  $('#edBody').innerHTML = h;
+  $('#editor').hidden = false;
+  const f = $('#edBody input'); if (f) f.focus();
+}
+function applySettings(next) {
+  settings = cleanSettings(Object.assign({}, next, { u: Date.now() }));
+  saveSettingsLocal(); syncSettings();
+  $('#editor').hidden = true; render();
+}
+function saveEditor() {
+  const items = {};
+  for (const row of document.querySelectorAll('#edBody .er')) {
+    const x = {};
+    for (const [cls, f] of [['et', 't'], ['el', 'l'], ['ed', 'd']]) { const inp = row.querySelector('.' + cls), val = inp.value.trim(); if (val && val !== inp.placeholder) x[f] = val; }
+    if (Object.keys(x).length) items[row.dataset.id] = x;
+  }
+  const targets = {}, put = (id, name, def) => { const n = Number($(id).value); if (isFinite(n) && n >= 0.5 && n <= 4 && n !== def) targets[name] = n; };
+  put('#tWater', 'water', 3); put('#tWd', 'studyWd', 2); put('#tSun', 'studySun', 3);
+  applySettings({ items, targets });
 }
 
 const wSvg = $('#wSvg');
 function drawWeight() {
   const pts = Object.keys(days).sort().filter(k => days[k].weight != null).slice(-16).map(k => ({ k, w: days[k].weight }));
   const W = wSvg.clientWidth, H = wSvg.clientHeight;
+  $('#wFig').hidden = pts.length < 2;
   if (pts.length < 2) {
     wSvg.innerHTML = '';
     $('#wSub').textContent = pts.length ? 'Starting weight ' + num(pts[0].w) + ' kg. Log again next week to see the trend.' : 'Log it once a week, same morning, before breakfast';
@@ -413,7 +593,7 @@ function drawWeight() {
 const wObs = new ResizeObserver(drawWeight); wObs.observe(wSvg);
 
 function render(full) {
-  renderHead(); renderAlerts(); renderHeat(); renderWeek(); drawWeight();
+  renderHead(); renderAlerts(); renderHeat(); renderWeek(); renderInsights(); drawWeight();
   if (full !== false) { renderList(); renderFields(); }
 }
 
@@ -451,6 +631,8 @@ async function pull() {
     if (f && f.truncated) txt = await (await fetch(f.raw_url)).text();
     let remote = {}; try { remote = JSON.parse(txt || '{}'); } catch (e) {}
     const m = merge(remote);
+    if (remote._settings) { const st = cleanSettings(remote._settings); if (st.u > settings.u) { settings = st; saveSettingsLocal(); m.changed = true; } else if (settings.u > st.u) m.localNewer = true; }
+    else if (settings.u) m.localNewer = true;
     if (m.changed) { saveLocal(); render(); }
     if (m.localNewer) push(); else setStatus('saved');
   } catch (e) { setStatus(e.message === 'Token rejected' ? 'Token rejected. Reconnect sync' : 'err'); }
@@ -463,11 +645,13 @@ function push() {
     chain = chain.then(async () => {
       if (!dirty) return;
       dirty = false; setStatus('saving');
-      try { await gh('/gists/' + gist.id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(days) } } }) }); if (!dirty) setStatus('saved'); }
+      try { await gh('/gists/' + gist.id, { method: 'PATCH', body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(Object.assign({ _settings: settings }, days)) } } }) }); if (!dirty) setStatus('saved'); }
       catch (e) { dirty = true; setStatus('err'); }
     });
   }, 1500);
 }
+
+function syncSettings() { if (gist) push(); }
 
 function update(k, fn, full) {
   const r = clean(days[k]); fn(r); r.u = Date.now(); days[k] = r;
@@ -487,7 +671,7 @@ $('#connect').addEventListener('click', async () => {
   try {
     const list = await gh('/gists?per_page=100', {}, token);
     let found = list.find(g => g.description === DESC && g.files && g.files[FILE]);
-    if (!found) found = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: DESC, public: false, files: { [FILE]: { content: JSON.stringify(days) } } }) }, token);
+    if (!found) found = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: DESC, public: false, files: { [FILE]: { content: JSON.stringify(Object.assign({ _settings: settings }, days)) } } }) }, token);
     gist = { token, id: found.id };
     try { localStorage.setItem(GK, JSON.stringify(gist)); } catch (e) {}
     $('#token').value = ''; $('#syncMsg').textContent = ''; showSync(); pull();
@@ -498,7 +682,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 $('#list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.k) { const k = b.dataset.k; update(sel, r => { if (r.done[k]) delete r.done[k]; else r.done[k] = true; }); }
+  if (b.dataset.o) { const o = b.dataset.o, v = b.dataset.val; update(sel, r => { if (v) r[o] = v; else delete r[o]; }); }
+  else if (b.dataset.k) { const k = b.dataset.k; update(sel, r => { if (r.done[k]) delete r.done[k]; else r.done[k] = true; }); }
   else if (b.dataset.c) { const c = b.dataset.c, v = Number(b.dataset.v); update(sel, r => { r[c] = Math.abs(r[c] - v) < 1e-6 ? Math.max(0, Math.round((v - 0.5) * 10) / 10) : v; }); }
 });
 $('#notes').addEventListener('input', e => update(sel, r => { r.notes = e.target.value.slice(0, 4000); }, false));
@@ -519,6 +704,20 @@ document.addEventListener('keydown', e => {
 $('#copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(JSON.stringify(days, null, 1)); setStatus('Copied all days as JSON'); }
   catch (e) { setStatus('Copy was blocked by the browser'); }
+});
+
+$('#studyNote').addEventListener('input', e => update(sel, r => { r.studyNote = e.target.value.slice(0, 4000); }, false));
+$('#editPlan').addEventListener('click', openEditor);
+$('#edCancel').addEventListener('click', () => { $('#editor').hidden = true; });
+$('#edSave').addEventListener('click', saveEditor);
+$('#edReset').addEventListener('click', () => applySettings({ items: {}, targets: {} }));
+$('#editor').addEventListener('click', e => { if (e.target.id === 'editor') $('#editor').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#editor').hidden) $('#editor').hidden = true; });
+$('#copySum').addEventListener('click', async () => {
+  const txt = weekSummary(), box = $('#sumText');
+  box.value = txt; box.hidden = false;
+  try { await navigator.clipboard.writeText(txt); $('#sumMsg').textContent = 'Copied'; }
+  catch (e) { box.focus(); box.select(); $('#sumMsg').textContent = 'Select the text below and copy it'; }
 });
 
 render();
