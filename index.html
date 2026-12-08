@@ -329,16 +329,17 @@ function plan(k, rec, raw) {
   }
   const sw = T.studyWd != null ? T.studyWd : 2, eve = r.gymSlot === 'eve';
   const evening = eve
-    ? [ I({ k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Second hour of deep study' }),
-        I({ k: 'gym', id: 'gymeve', t: '9:00', l: 'Gym (evening)', d: 'Moved from morning, takes the walk slot' }),
-        I({ k: 'walk', id: 'walkopt', t: '9:00', l: 'Walk', d: 'Optional today, gym covers it', opt: true }) ]
+    ? [ I({ k: 'gym', id: 'gymeve', t: '7:00', l: 'Gym (evening)', d: '7 to 8 pm, moved from morning' }),
+        I({ k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Your one study hour today' }),
+        I({ k: 'walk', id: 'walkopt', t: '9:00', l: 'Walk', d: 'Optional today, gym already done', opt: true }) ]
     : [ I({ k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Second hour of deep study' }),
         I({ k: 'walk', t: '9:00', l: 'Walk', d: '9 to 10:30 pm, 45 to 90 minutes' }) ];
   const groups = [];
   if (!eve) groups.push({ name: 'Morning', items: [ I({ k: 'gym', t: '7:30', l: 'Gym', d: 'Moderate session, strength first' }) ] });
   groups.push(food, { name: 'Evening', items: evening }, night);
   return { type: eve ? 'Weekday: evening gym' : 'Weekday: gym day', groups, counters: [
-    water, { k: 'study', l: 'Deep study', d: 'Target ' + num(sw) + ' hours, 7 to 9 pm', unit: 'h', step: 0.5, target: sw } ] };
+    water, eve ? { k: 'study', l: 'Deep study', d: 'Target 1 hour today, 8 to 9 pm (gym takes 7 to 8)', unit: 'h', step: 0.5, target: Math.min(1, sw) }
+               : { k: 'study', l: 'Deep study', d: 'Target ' + num(sw) + ' hours, 7 to 9 pm', unit: 'h', step: 0.5, target: sw } ] };
 }
 
 function tally(k) {
