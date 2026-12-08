@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Tracker</title>
-<meta name="claude:search" content="A personal daily routine tracker for gym, diet, study, walking, water and sleep. Tick off each scheduled item, step counters up, and log weight and notes. A 12-week heatmap, weekly totals, patterns and a weight line show progress; a study log, an editable plan and evening-gym or sick-day switches are included, and a warning appears when a gym or diet day would be missed twice in a row. Similar to a habit tracker or training logbook.">
+<meta name="claude:search" content="A personal daily routine tracker for gym, diet, study, walking, water and sleep. Tick off each scheduled item, step counters up, and log weight and notes. A 12-week heatmap, weekly totals, patterns and a weight line show progress; meal swap options with a protein estimate, a study log, an editable plan and evening-gym or sick-day switches are included, and a warning appears when a gym or diet day would be missed twice in a row. Similar to a habit tracker or training logbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -142,6 +142,14 @@ aside .card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-
 .dlg .foot{margin-top:18px;position:sticky;bottom:0;background:var(--card);padding:12px 0 16px;border-top:1px solid var(--line)}
 .foot button.pri{background:var(--ind);color:#fff;border-color:var(--ind)}
 @media(max-width:600px){.er{grid-template-columns:5em minmax(0,1fr)}.er .ed{grid-column:1/-1}.tg2{grid-template-columns:minmax(0,1fr)}}
+.swaps{position:relative;display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px calc(12px + 3.4em + 14px + 30px + 14px);scrollbar-width:none}
+.swaps::before{content:"";position:absolute;left:calc(12px + 3.4em + 28px);top:0;bottom:0;width:2px;background:var(--line)}
+.tl>.swaps:last-child::before{bottom:auto;height:0}
+.sw{flex:none;min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}
+.sw:hover{border-color:var(--mute)}
+.sw.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prot{color:var(--acct);font-weight:700}
+@media(max-width:600px){.swaps{padding-left:calc(10px + 3em + 12px + 28px + 12px);padding-right:10px}.swaps::before{left:calc(10px + 3em + 12px + 13px)}}
 @media(max-width:880px){.main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.row{grid-template-columns:3em 28px minmax(0,1fr);gap:12px;padding:10px}.row::before{left:calc(10px + 3em + 12px + 13px)}.dot{width:28px;height:28px}.row .opt{grid-column:3;justify-self:start}.t{font-size:15px}.extra{grid-template-columns:minmax(0,1fr)}.weekbar{grid-template-columns:minmax(0,1fr)}.arr{display:none}.days{gap:4px}.dp b{font-size:16px}.gl{height:36px}.cells{gap:4px}}
 @media(prefers-reduced-motion:reduce){.rf,.dot{transition:none}}
@@ -266,6 +274,7 @@ function clean(o) {
   if (typeof o.notes === 'string') r.notes = o.notes.slice(0, 4000);
   if (typeof o.studyNote === 'string') r.studyNote = o.studyNote.slice(0, 4000);
   if (o.gymSlot === 'eve') r.gymSlot = 'eve';
+  if (o.pick && typeof o.pick === 'object') { const pk = {}; for (const m of MEALS) { const v = Number(o.pick[m]); if (Number.isInteger(v) && v > 0 && v < 10) pk[m] = v; } if (Object.keys(pk).length) r.pick = pk; }
   if (o.off === 'sick' || o.off === 'travel') r.off = o.off;
   const u = Number(o.u); if (isFinite(u) && u > 0) r.u = u;
   return r;
@@ -297,11 +306,31 @@ function plan(k, rec, raw) {
   const dow = parse(k).getDay(), r = rec || days[k] || {}, T = raw ? {} : settings.targets;
   const I = o => { const x = !raw && settings.items[o.id || o.k]; return x ? Object.assign({}, o, x) : o; };
   const food = { name: 'Food', items: [
-    I({ k: 'breakfast', t: '10:00', l: 'Breakfast', d: 'Chia seeds, 4 almonds, fruit, black coffee' }),
-    I({ k: 'lunch', t: '1:00', l: 'Lunch', d: 'Curd, salad, 3 jowar roti, sabji, dal' }),
-    I({ k: 'snack', t: '4:00', l: 'Snack', d: '1 scoop whey in water, roasted chana, black coffee' }),
-    dow === 0 ? I({ k: 'dinner', id: 'dinnerout', t: 'Eve', l: 'Dinner out', d: 'Weekly treat meal. One meal, no guilt' })
-              : I({ k: 'dinner', t: '6:30', l: 'Paneer bowl', d: '175 g paneer, homemade, light ghee' })
+    I({ k: 'breakfast', t: '10:00', l: 'Breakfast', d: 'Chia seeds, 4 almonds, fruit, black coffee, 1 bowl curd', p: 13, opts: [
+      { n: 'Moong chilla', d: '2 moong dal chillas with curd, black coffee', p: 18 },
+      { n: 'Sprouts', d: 'Sprouts chaat, 1 fruit, black coffee', p: 14 },
+      { n: 'Paneer bhurji', d: '80 g paneer bhurji, 1 jowar roti, black coffee', p: 18 },
+      { n: 'Poha', d: 'Poha with peanuts, 1 bowl curd', p: 12 },
+      { n: 'Light', d: 'Chia seeds, 4 almonds, fruit, black coffee (no curd)', p: 5 } ] }),
+    I({ k: 'lunch', t: '1:00', l: 'Lunch', d: 'Curd, salad, 3 jowar roti, sabji, dal', p: 30, opts: [
+      { n: 'Rajma or chole', d: 'Rajma or chole bowl, 2 jowar roti, salad, curd', p: 25 },
+      { n: 'Soya', d: 'Soya chunks sabji, 2 roti, salad, curd', p: 32 },
+      { n: 'Khichdi', d: 'Dal khichdi, curd, salad', p: 22 },
+      { n: 'Office food', d: 'Dal, sabji, 2 roti, curd. Skip rice and fried items', p: 20 } ] }),
+    I({ k: 'snack', t: '4:00', l: 'Snack', d: '1 scoop whey in water, roasted chana, black coffee', p: 30, opts: [
+      { n: 'Whey + fruit', d: '1 scoop whey in water, 1 fruit', p: 25 },
+      { n: 'Sprouts', d: 'Bowl of sprouts chaat, black coffee', p: 12 },
+      { n: 'Makhana', d: 'Roasted makhana, glass of buttermilk', p: 8 } ] }),
+    dow === 0 ? I({ k: 'dinner', id: 'dinnerout', t: 'Eve', l: 'Dinner out', d: 'Weekly treat meal. One meal, no guilt', p: 25, opts: [
+      { n: 'Tandoori', d: 'Paneer tikka or tandoori platter, salad', p: 30 },
+      { n: 'North Indian', d: 'Dal, paneer sabji, 2 roti. Skip naan and rice', p: 25 },
+      { n: 'South Indian', d: 'Dosa or idli with sambar', p: 12 },
+      { n: 'Anything', d: 'Whatever you feel like, one meal only', p: 20 } ] })
+              : I({ k: 'dinner', t: '6:30', l: 'Paneer bowl', d: '175 g paneer, homemade, light ghee', p: 32, opts: [
+      { n: 'Tofu bowl', d: '200 g tofu with vegetables', p: 25 },
+      { n: 'Paneer tikka', d: '150 g paneer tikka, big salad', p: 28 },
+      { n: 'Soya pulao', d: 'Small soya chunks pulao, raita', p: 28 },
+      { n: 'Besan chilla', d: '3 besan chillas, curd', p: 22 } ] })
   ] };
   const night = { name: 'Night', items: [
     I({ k: 'nocaf', t: '4pm+', l: 'No caffeine after 4 pm', d: 'Protects your 11:30 bedtime' }),
@@ -418,12 +447,24 @@ function renderList() {
     (isWeekday(sel) && !r.off ? '<div class="sr"><span>Gym today</span>' + seg('gymSlot', [['', 'Morning'], ['eve', 'Evening']]) + '</div>' : '') +
     '<div class="sr"><span>Day</span>' + seg('off', [['', 'Normal'], ['sick', 'Sick'], ['travel', 'Travel']]) + '</div>' +
     (r.off ? '<p class="offnote">' + offName(r.off) + ' logged. Your streak and the "don\'t miss twice" rules skip this day. You can still tick what you managed.</p>' : '') + '</section>';
+  const pickOf = it => { const i = r.pick && r.pick[it.k]; return i && it.opts && it.opts[i - 1] ? it.opts[i - 1] : null; };
   h += p.groups.map(g => {
     const n = g.items.filter(it => !it.opt).length, d = g.items.filter(it => !it.opt && r.done[it.k]).length;
-    return '<section class="grp"><div class="gh"><h2>' + g.name + '</h2><span>' + d + ' of ' + n + '</span></div><div class="tl">' + g.items.map(it =>
-      '<button class="row' + (r.done[it.k] ? ' on' : '') + '" data-k="' + it.k + '" aria-pressed="' + !!r.done[it.k] + '">' +
-      '<span class="t">' + esc(it.t) + '</span><span class="dot"></span><span class="tx"><b>' + esc(it.l) + '</b><small>' + esc(it.d) + '</small></span>' +
-      (it.opt ? '<em class="opt">optional</em>' : '') + '</button>').join('') + '</div></section>';
+    let prot = 0; for (const it of g.items) if (it.opts && r.done[it.k]) { const o = pickOf(it); prot += o ? o.p : it.p; }
+    const extra = g.name === 'Food' ? ' · <span class="prot">~' + prot + ' g protein</span>' : '';
+    return '<section class="grp"><div class="gh"><h2>' + g.name + '</h2><span>' + d + ' of ' + n + extra + '</span></div><div class="tl">' + g.items.map(it => {
+      const o = pickOf(it), det = o ? o.d : it.d, pr = it.opts ? ' · ~' + (o ? o.p : it.p) + ' g protein' : '';
+      let row = '<button class="row' + (r.done[it.k] ? ' on' : '') + '" data-k="' + it.k + '" aria-pressed="' + !!r.done[it.k] + '">' +
+        '<span class="t">' + esc(it.t) + '</span><span class="dot"></span><span class="tx"><b>' + esc(it.l) + '</b><small>' + esc(det) + pr + '</small></span>' +
+        (it.opt ? '<em class="opt">optional</em>' : '') + '</button>';
+      if (it.opts) {
+        const cur = (r.pick && r.pick[it.k]) || 0;
+        row += '<div class="swaps" role="group" aria-label="' + esc(it.l) + ' options">' + [{ n: 'Usual' }].concat(it.opts).map((x, i) =>
+          '<button class="sw' + (cur === i ? ' on' : '') + '" data-swap="' + it.k + '" data-i="' + i + '" aria-pressed="' + (cur === i) + '"' +
+          (i ? ' title="' + esc(x.d) + ', ~' + x.p + ' g protein"' : '') + '>' + esc(x.n) + '</button>').join('') + '</div>';
+      }
+      return row;
+    }).join('') + '</div></section>';
   }).join('');
   h += '<section class="grp"><div class="gh"><h2>Counts</h2><span>Tap a bar to fill it</span></div>' + p.counters.map(c => {
     const v = r[c.k] || 0, n = 8;
@@ -683,7 +724,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 $('#list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.o) { const o = b.dataset.o, v = b.dataset.val; update(sel, r => { if (v) r[o] = v; else delete r[o]; }); }
+  if (b.dataset.swap) { const m = b.dataset.swap, i = Number(b.dataset.i); update(sel, r => { const pk = Object.assign({}, r.pick); if (i) pk[m] = i; else delete pk[m]; if (Object.keys(pk).length) r.pick = pk; else delete r.pick; r.done[m] = true; }); }
+  else if (b.dataset.o) { const o = b.dataset.o, v = b.dataset.val; update(sel, r => { if (v) r[o] = v; else delete r[o]; }); }
   else if (b.dataset.k) { const k = b.dataset.k; update(sel, r => { if (r.done[k]) delete r.done[k]; else r.done[k] = true; }); }
   else if (b.dataset.c) { const c = b.dataset.c, v = Number(b.dataset.v); update(sel, r => { r[c] = Math.abs(r[c] - v) < 1e-6 ? Math.max(0, Math.round((v - 0.5) * 10) / 10) : v; }); }
 });
