@@ -223,24 +223,24 @@ function plan(k) {
       { k: 'gym', t: '8:00', l: 'Light gym or mobility', d: 'Bonus session, keep it easy', opt: true },
       { k: 'home', t: 'Day', l: 'Home work and errands', d: 'Get the week\'s chores done' } ] },
     food,
-    { name: 'Evening', items: [ { k: 'walk', t: '6:45', l: 'Walk', d: '45 to 60 minutes after dinner' } ] },
+    { name: 'Evening', items: [ { k: 'walk', t: '9:00', l: 'Walk', d: '45 to 90 minutes' } ] },
     night ], counters: [water, { k: 'study', l: 'Study', d: 'Optional on Saturday', unit: 'h', step: 0.5, target: 0 }] };
   if (dow === 0) return { type: 'Sunday: rest and learn', groups: [
     { name: 'Morning', items: [ { k: 'learn', t: '10:00', l: 'Learning block', d: '10 am to 1 pm: system design, projects or mocks' } ] },
     food,
     { name: 'Evening', items: [
-      { k: 'walk', t: '6:00', l: 'Walk', d: '45 to 60 minutes' },
-      { k: 'review', t: '9:00', l: 'Weekly review', d: 'Weight, gym days, study hours, applications' } ] },
+      { k: 'review', t: '8:00', l: 'Weekly review', d: 'Weight, gym days, study hours, applications' },
+      { k: 'walk', t: '9:00', l: 'Walk', d: '45 to 90 minutes' } ] },
     night ], counters: [water, { k: 'study', l: 'Study', d: 'Target 3 hours', unit: 'h', step: 0.5, target: 3 }] };
   return { type: 'Weekday: gym day', groups: [
     { name: 'Morning', items: [ { k: 'gym', t: '7:30', l: 'Gym', d: 'Moderate session, strength first' } ] },
     food,
     { name: 'Evening', items: [
-      { k: 'walk', t: '6:45', l: 'Walk', d: '45 to 60 minutes after dinner' },
-      { k: 'code', t: '8:30', l: 'LeetCode or AI coding', d: 'Second hour of deep study' } ] },
+      { k: 'code', t: '8:00', l: 'LeetCode or AI coding', d: 'Second hour of deep study' },
+      { k: 'walk', t: '9:00', l: 'Walk', d: '9 to 10:30 pm, 45 to 90 minutes' } ] },
     night ], counters: [
       water,
-      { k: 'study', l: 'Deep study', d: 'Target 2 hours, 7:30 to 9:30 pm', unit: 'h', step: 0.5, target: 2 },
+      { k: 'study', l: 'Deep study', d: 'Target 2 hours, 7 to 9 pm', unit: 'h', step: 0.5, target: 2 },
       { k: 'apps', l: 'Job applications', d: 'Target 2 a day', unit: '', step: 1, target: 2 } ] };
 }
 
