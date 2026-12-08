@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daily Tracker</title>
-<meta name="claude:search" content="A personal daily routine tracker for gym, diet, study, walking, water, sleep and job applications. Tick off each scheduled item, step counters up, and log weight and notes. A 12-week heatmap, weekly totals and a weight line show progress, and a warning appears when a gym or diet day would be missed twice in a row. Similar to a habit tracker or training logbook.">
+<meta name="claude:search" content="A personal daily routine tracker for gym, diet, study, walking, water and sleep. Tick off each scheduled item, step counters up, and log weight and notes. A 12-week heatmap, weekly totals and a weight line show progress, and a warning appears when a gym or diet day would be missed twice in a row. Similar to a habit tracker or training logbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -229,7 +229,7 @@ function plan(k) {
     { name: 'Morning', items: [ { k: 'learn', t: '10:00', l: 'Learning block', d: '10 am to 1 pm: system design, projects or mocks' } ] },
     food,
     { name: 'Evening', items: [
-      { k: 'review', t: '8:00', l: 'Weekly review', d: 'Weight, gym days, study hours, applications' },
+      { k: 'review', t: '8:00', l: 'Weekly review', d: 'Weight, gym days, study hours, walks' },
       { k: 'walk', t: '9:00', l: 'Walk', d: '45 to 90 minutes' } ] },
     night ], counters: [water, { k: 'study', l: 'Study', d: 'Target 3 hours', unit: 'h', step: 0.5, target: 3 }] };
   return { type: 'Weekday: gym day', groups: [
@@ -240,8 +240,7 @@ function plan(k) {
       { k: 'walk', t: '9:00', l: 'Walk', d: '9 to 10:30 pm, 45 to 90 minutes' } ] },
     night ], counters: [
       water,
-      { k: 'study', l: 'Deep study', d: 'Target 2 hours, 7 to 9 pm', unit: 'h', step: 0.5, target: 2 },
-      { k: 'apps', l: 'Job applications', d: 'Target 2 a day', unit: '', step: 1, target: 2 } ] };
+      { k: 'study', l: 'Deep study', d: 'Target 2 hours, 7 to 9 pm', unit: 'h', step: 0.5, target: 2 } ] };
 }
 
 function tally(k) {
@@ -332,13 +331,13 @@ function renderWeek() {
   const logged = ks.filter(k => days[k]);
   const gym = ks.filter(gymDone).length;
   const study = ks.reduce((a, k) => a + (days[k] ? days[k].study : 0), 0);
-  const apps = ks.reduce((a, k) => a + (days[k] ? days[k].apps : 0), 0);
+  const walks = ks.filter(k => days[k] && days[k].done.walk).length;
   const water = logged.length ? logged.reduce((a, k) => a + days[k].water, 0) / logged.length : 0;
   const elapsed = ks.filter(k => k <= t).length;
   const diet = ks.filter(dietOk).length;
   $('#weekTitle').textContent = m === monday(t) ? 'This week' : 'Week of ' + short(m);
   const st = [[gym + ' / 5', 'Gym days'], [num(study) + ' / 13 h', 'Study hours'], [diet + ' / ' + elapsed, 'Diet days on track'],
-    [String(apps), 'Applications sent'], [num(water) + ' L', 'Water, daily average'], [logged.length + ' / ' + elapsed, 'Days logged']];
+    [walks + ' / ' + elapsed, 'Walks done'], [num(water) + ' L', 'Water, daily average'], [logged.length + ' / ' + elapsed, 'Days logged']];
   $('#stats').innerHTML = st.map(s => '<div class="st"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>').join('');
 }
 
