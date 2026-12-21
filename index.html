@@ -26,6 +26,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 header{background:var(--ind);color:#fff;padding-bottom:18px}
+.yg-bar{margin:0 auto;padding-top:14px}.yg-bar+.hd{padding-top:14px}.yg-back{display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:transparent;color:#fff;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap}.yg-back:hover{border-color:#fff;color:#fff;text-decoration:none}.yg-back:focus-visible{outline:3px solid #fff;outline-offset:2px}@media print{.yg-back,.yg-bar{display:none!important}}
 .hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding-top:26px;padding-bottom:18px}
 h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
 .day{margin:6px 0 10px;font-size:17px;color:#d9ddff}
@@ -159,6 +160,7 @@ aside .card{border:1px solid var(--line);border-radius:18px;padding:18px;margin-
 </head>
 <body>
 <header>
+  <p class="wrap yg-bar"><a class="yg-back" href="https://yashgandhi.app/" aria-label="Back to yashgandhi.app"><span aria-hidden="true">←</span> yashgandhi.app</a></p>
   <div class="wrap hd">
     <div>
       <h1>Daily Tracker</h1>
